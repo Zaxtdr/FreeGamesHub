@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Free Games Hub is a premium discovery desk for live PC, Steam, Epic Games, Xbox, and PlayStation giveaways.">
+  <meta name="theme-color" id="themeColor" content="#F7F8FC">
+  <title>Free Games Hub — Live PC, Steam, Epic, Xbox &amp; PlayStation Giveaways</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%235B5BF7'/%3E%3Cstop offset='1' stop-color='%23FBBF24'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M18 34V24h8l6 8 6-8h8v10h-6l-8 10-8-10z' fill='white'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://www.gamerpower.com">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Sora:wght@600;700;800&family=VT323&display=swap" rel="stylesheet">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("fgh_theme");
+        if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
+        if (localStorage.getItem("fgh_retro") === "1") document.documentElement.classList.add("retro");
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="is-booting">
+  <a class="skip" href="#giveaways">Skip to giveaways</a>
+  <div class="bg-aurora" aria-hidden="true"></div>
+  <canvas id="particles" aria-hidden="true"></canvas>
+
+  <header class="site-header">
+    <div class="wrap bar">
+      <a class="logo" href="#top">
+        <span class="logo-mark" aria-hidden="true"></span>
+        <span>
+          <strong>Free Games Hub</strong>
+          <small>Play more. Pay nothing.</small>
+        </span>
+      </a>
+      <nav class="desk-nav" aria-label="Primary">
+        <a href="#featured">Spotlight</a>
+        <a href="#top5">Top 5</a>
+        <a href="#trending">Trending</a>
+        <a href="#giveaways">Browse</a>
+        <a href="#play">Play</a>
+        <a href="#quests">Quests</a>
+      </nav>
+      <form class="search" id="searchForm" role="search">
+        <label class="sr-only" for="searchInput">Search by game name, platform, or keyword</label>
+        <input id="searchInput" type="search" placeholder="Search games, platforms, keywords" autocomplete="off" enterkeyhint="search">
+      </form>
+      <div class="header-actions">
+        <button id="themeToggle" class="theme-toggle" type="button" aria-pressed="false" aria-label="Activate dark mode">
+          <span class="theme-sun" aria-hidden="true"></span>
+          <span class="theme-moon" aria-hidden="true"></span>
+          <span class="theme-knob" aria-hidden="true"></span>
+        </button>
+        <button id="menuBtn" class="menu-btn" type="button" aria-expanded="false" aria-controls="mobileNav" aria-label="Open menu">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+    <nav id="mobileNav" class="mobile-nav wrap" hidden aria-label="Mobile">
+      <a href="#featured">Spotlight</a>
+      <a href="#top5">Top 5</a>
+      <a href="#trending">Trending</a>
+      <a href="#giveaways">Browse</a>
+      <a href="#worth">Hot &amp; Radar</a>
+      <a href="#play">Play</a>
+      <a href="#quests">Quests</a>
+    </nav>
+    <div id="scrollProgress" aria-hidden="true"></div>
+  </header>
+
+  <main id="top">
+    <h1 class="sr-only">Free Games Hub</h1>
+
+    <section id="hero" aria-roledescription="carousel" aria-label="Giveaway highlights">
+      <div class="hero-frame">
+        <div id="heroSlides"></div>
+        <div class="hero-ui wrap">
+          <button id="heroPrev" class="hero-arrow" type="button" aria-label="Previous highlight">‹</button>
+          <div id="heroDots" class="hero-dots"></div>
+          <button id="heroPause" class="hero-pause" type="button" aria-pressed="false">Pause</button>
+          <button id="heroNext" class="hero-arrow" type="button" aria-label="Next highlight">›</button>
+        </div>
+        <div class="hero-progress" aria-hidden="true"><span></span></div>
+      </div>
+    </section>
+
+    <section aria-label="Board snapshot">
+      <div class="wrap" id="statRow"></div>
+    </section>
+
+    <section id="featured">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="eyebrow">Daily Featured Game</p>
+          <h2>Today's spotlight</h2>
+          <p class="lede">One game is pulled from the top of the board and held until midnight, so the homepage has a steady recommendation all day.</p>
+        </div>
+        <div id="featuredMount"></div>
+      </div>
+    </section>
+
+    <section id="highlights">
+      <div class="wrap">
+        <div class="section-head split-head">
+          <div>
+            <p class="eyebrow">AI Gaming News</p>
+            <h2>Today's Gaming Highlights</h2>
+            <p class="lede">A desk note written from the live feed: the best all-round giveaways, the highest listed prices, and the offers running out of time.</p>
+          </div>
+          <button id="surpriseBtn" class="btn btn-gold" type="button" data-action="surprise">✨ Surprise Me</button>
+        </div>
+        <div id="newsMount"></div>
+      </div>
+    </section>
+
+    <section id="top5">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="eyebrow">Live ranking</p>
+          <h2>Top 5 Games Today</h2>
+          <p class="lede">Rated from listed worth, how fresh the post is, and how many stores carry it.</p>
+          <details class="formula">
+            <summary>How the rating works</summary>
+            <p>Rating = worth 50% + freshness 30% + platform availability 20%. Worth and platform counts are scaled against the rest of today's board. Freshness starts at 100 when a giveaway is posted and fades to 0 over 21 days.</p>
+          </details>
+        </div>
+        <div id="top5Mount" class="top5"></div>
+      </div>
+    </section>
+
+    <section id="trending">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="eyebrow">Carousel</p>
+          <h2>Trending Giveaways</h2>
+          <p class="lede">Ordered from claim activity and freshness, so both long-running favorites and new drops can surface.</p>
+        </div>
+        <div class="trend-wrap">
+          <button id="trendPrev" class="trend-arrow prev" type="button" aria-label="Previous giveaways">‹</button>
+          <div id="trendTrack" class="trend-track" tabindex="0" aria-label="Trending giveaways"></div>
+          <button id="trendNext" class="trend-arrow next" type="button" aria-label="Next giveaways">›</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="categories">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="eyebrow">Stores</p>
+          <h2>Browse by category</h2>
+          <p class="lede">Jump straight into the platforms players actually claim from.</p>
+        </div>
+        <div id="categoryMount" class="cats"></div>
+      </div>
+    </section>
+
+    <section id="giveaways">
+      <div class="wrap">
+        <div class="section-head split-head">
+          <div>
+            <p class="eyebrow">Full board</p>
+            <h2>All giveaways</h2>
+            <p class="lede">Search by name, platform, or keyword. Filter the board, then claim direct from the card.</p>
+          </div>
+          <p id="feedStatus" class="feed-status"></p>
+        </div>
+        <div class="filters">
+          <label>Platform
+            <select id="filterPlatform">
+              <option value="all">All platforms</option>
+            </select>
+          </label>
+          <label>Giveaway type
+            <select id="filterType">
+              <option value="all">All types</option>
+            </select>
+          </label>
+          <label>End date
+            <select id="filterEnd">
+              <option value="all">Any end date</option>
+              <option value="today">Ending today</option>
+              <option value="3">Within 3 days</option>
+              <option value="7">Within 7 days</option>
+              <option value="30">Within 30 days</option>
+              <option value="none">No end date</option>
+            </select>
+          </label>
+          <label>Sort
+            <select id="filterSort">
+              <option value="hot">Hot Score</option>
+              <option value="rating">Top rated</option>
+              <option value="worth">Highest worth</option>
+              <option value="ending">Ending soon</option>
+              <option value="new">Newest</option>
+            </select>
+          </label>
+          <button id="resetBtn" class="btn btn-ghost" type="button" data-action="reset">Reset</button>
+        </div>
+        <p id="resultCount" class="result-count" aria-live="polite"></p>
+        <div id="grid" class="cards"></div>
+      </div>
+    </section>
+
+    <section id="worth">
+      <div class="wrap split">
+        <div>
+          <div class="section-head">
+            <p class="eyebrow">Hot Score</p>
+            <h2>Top 10 Worth Claiming Today</h2>
+            <p class="lede">A proprietary score for what deserves a claim before the day moves on.</p>
+            <details class="formula">
+              <summary>How Hot Score works</summary>
+              <p>Hot Score = listed dollar worth + number of platforms + urgency. Urgency rises as the end date gets closer, across a 14-day window. Offers with no end date get a small urgency value so they stay on the board without outranking games that are about to expire.</p>
+            </details>
+          </div>
+          <div id="hotMount"></div>
+        </div>
+        <div id="radar">
+          <div class="section-head">
+            <p class="eyebrow">Giveaway Radar</p>
+            <h2>Countdown heat</h2>
+            <p class="lede">The meter moves from green to orange to red as the clock runs down.</p>
+          </div>
+          <div id="radarMount" class="radar-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="play">
+      <div class="wrap play-grid">
+        <div>
+          <div class="section-head">
+            <p class="eyebrow">Daily treasure</p>
+            <h2>🎁 Mystery Giveaway</h2>
+            <p class="lede">A sealed pick from outside the top of the board. Flip the card to reveal it.</p>
+          </div>
+          <div id="mysteryMount"></div>
+        </div>
+        <div>
+          <div class="section-head">
+            <p class="eyebrow">Lucky spin</p>
+            <h2>Let the wheel choose</h2>
+            <p class="lede">Eight live giveaways. The pointer at the top is the recommendation.</p>
+          </div>
+          <div class="wheel-panel glass">
+            <div class="wheel-wrap">
+              <div class="pointer" aria-hidden="true"></div>
+              <canvas id="wheel" width="640" height="640" role="img" aria-label="Giveaway spin wheel"></canvas>
+            </div>
+            <button id="spinBtn" class="btn btn-gold spin-btn" type="button" disabled>🎲 Pick A Random Game</button>
+            <div id="wheelResult" class="wheel-result" aria-live="polite">Spin the wheel for a recommendation.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="quests">
+      <div class="wrap quest-layout">
+        <div>
+          <div class="section-head">
+            <p class="eyebrow">Today only</p>
+            <h2>Daily quests</h2>
+            <p class="lede">A short loop that resets at midnight on this device. Progress stays in your browser.</p>
+          </div>
+          <div id="questMount" class="quest-card glass"></div>
+        </div>
+        <div>
+          <div class="section-head">
+            <p class="eyebrow">Locker</p>
+            <h2>Achievements</h2>
+            <p class="lede">Unlock them by hunting, spinning, and revealing. One stays hidden.</p>
+          </div>
+          <ul id="achMount" class="ach-list"></ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div>
+        <a class="logo" href="#top">
+          <span class="logo-mark" aria-hidden="true"></span>
+          <strong>Free Games Hub</strong>
+        </a>
+        <p>A discovery desk for legitimate game giveaways. Built for players, readable enough for a media kit.</p>
+      </div>
+      <div>
+        <p>Giveaway data is fetched from the <a href="https://www.gamerpower.com/api-read" target="_blank" rel="noopener noreferrer">GamerPower API</a> and cached on this device for 30 minutes.</p>
+        <p>Not affiliated with Epic Games, Valve, Sony, Microsoft, Nintendo, or Riot Games. Platform names are used so you can filter real storefront offers.</p>
+        <a href="#top">Back to top</a>
+      </div>
+    </div>
+  </footer>
+
+  <button id="surpriseFab" class="btn btn-gold fab" type="button" data-action="surprise">✨ Surprise Me</button>
+
+  <div id="modal" class="modal" hidden>
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <button id="modalClose" class="modal-close" type="button" data-close aria-label="Close">×</button>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+  <canvas id="confetti" aria-hidden="true"></canvas>
+
+  <div id="secret" class="secret" hidden>
+    <div class="secret-card" role="dialog" aria-modal="true" aria-labelledby="secretTitle">
+      <p class="eyebrow">Secret cache</p>
+      <h2 id="secretTitle">The code still works.</h2>
+      <p>You found the hidden message. The hub keeps a locker for players who still remember the sequence. Konami Legend is now unlocked.</p>
+      <button id="secretClose" class="btn btn-gold" type="button">Close</button>
+    </div>
+  </div>
+
+  <div id="loader" class="loader" role="status" aria-live="polite">
+    <div class="loader-card">
+      <div class="spinner"></div>
+      <p>Loading live giveaways…</p>
+      <div class="loader-skeletons" aria-hidden="true">
+        <span></span><span></span><span></span>
+      </div>
+    </div>
+  </div>
+
+  <noscript>
+    <p class="noscript">Free Games Hub needs JavaScript to load live giveaways.</p>
+  </noscript>
+  <script src="script.js"></script>
+</body>
+</html>
