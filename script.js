@@ -390,8 +390,32 @@
     $$("img", root).forEach((img) => {
       if (img.dataset.boundFallback) return;
       img.dataset.boundFallback = "1";
+
+      const evaluateFraming = () => {
+        const box = img.closest(".thumb, .hero-media");
+        if (!box || !img.naturalWidth || !img.naturalHeight) return;
+        if (window.innerWidth < 900) {
+          box.classList.remove("is-contained");
+          return;
+        }
+        const natRatio = img.naturalWidth / img.naturalHeight;
+        const boxRatio =
+          box.clientWidth && box.clientHeight ? box.clientWidth / box.clientHeight : 460 / 215;
+        const mismatch = Math.abs(natRatio - boxRatio) > 0.28;
+        box.classList.toggle("is-contained", mismatch);
+        if (mismatch) {
+          const cleanSrc = safeUrl(img.currentSrc || img.src).replace(/"/g, "%22");
+          box.style.setProperty("--thumb-bg", `url("${cleanSrc}")`);
+        }
+      };
+
+      img.addEventListener("load", evaluateFraming);
+      if (img.complete && img.naturalWidth) {
+        evaluateFraming();
+      }
+
       img.addEventListener("error", () => {
-        const box = img.closest(".thumb");
+        const box = img.closest(".thumb, .hero-media");
         if (box) {
           box.classList.add("is-fallback");
         } else {
@@ -693,25 +717,31 @@
       <article class="hero-slide">
         <div class="hero-bg" style="background-image:url('${escapeHtml(item.image)}')"></div>
         <div class="hero-scrim"></div>
-        <div class="wrap hero-copy">
-          <p class="eyebrow">${escapeHtml(item.type)} · Rating ${item.rating}/100</p>
-          <h2 class="hero-title">${escapeHtml(item.title)}</h2>
-          <p class="hero-desc">${escapeHtml(item.description)}</p>
-          <div class="chip-row">
-            <span class="chip chip-gold">${escapeHtml(item.worthLabel)}</span>
-            ${item.platformsList
-              .slice(0, 3)
-              .map((p) => `<span class="chip">${escapeHtml(p)}</span>`)
-              .join("")}
-            <span class="chip">${escapeHtml(timeText)}</span>
+        <div class="wrap hero-stage">
+          <div class="hero-copy">
+            <p class="eyebrow">${escapeHtml(item.type)} · Rating ${item.rating}/100</p>
+            <h2 class="hero-title">${escapeHtml(item.title)}</h2>
+            <p class="hero-desc">${escapeHtml(item.description)}</p>
+            <div class="chip-row">
+              <span class="chip chip-gold">${escapeHtml(item.worthLabel)}</span>
+              ${item.platformsList
+                .slice(0, 3)
+                .map((p) => `<span class="chip">${escapeHtml(p)}</span>`)
+                .join("")}
+              <span class="chip">${escapeHtml(timeText)}</span>
+            </div>
+            <div class="hero-actions">
+              <a class="btn btn-primary" href="${escapeHtml(item.openUrl)}" target="_blank" rel="noopener noreferrer">Claim Giveaway</a>
+              <button class="btn btn-ghost" type="button" data-open-id="${escapeHtml(item.id)}">View Details</button>
+            </div>
           </div>
-          <div class="hero-actions">
-            <a class="btn btn-primary" href="${escapeHtml(item.openUrl)}" target="_blank" rel="noopener noreferrer">Claim Giveaway</a>
-            <button class="btn btn-ghost" type="button" data-open-id="${escapeHtml(item.id)}">View Details</button>
-          </div>
+          <button class="hero-media" type="button" data-open-id="${escapeHtml(item.id)}" aria-label="View details for ${escapeHtml(item.title)}">
+            <img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.title)}" loading="eager">
+          </button>
         </div>
       </article>
     `;
+    attachImageFallbacks(els.heroSlides);
 
     if (els.heroDots) {
       els.heroDots.innerHTML = state.heroItems
@@ -1760,12 +1790,14 @@
 
     if (els.trendPrev && els.trendTrack) {
       els.trendPrev.addEventListener("click", () => {
-        els.trendTrack.scrollBy({ left: -360, behavior: "smooth" });
+        const step = Math.max(360, Math.round(els.trendTrack.clientWidth * 0.75));
+        els.trendTrack.scrollBy({ left: -step, behavior: "smooth" });
       });
     }
     if (els.trendNext && els.trendTrack) {
       els.trendNext.addEventListener("click", () => {
-        els.trendTrack.scrollBy({ left: 360, behavior: "smooth" });
+        const step = Math.max(360, Math.round(els.trendTrack.clientWidth * 0.75));
+        els.trendTrack.scrollBy({ left: step, behavior: "smooth" });
       });
     }
 
