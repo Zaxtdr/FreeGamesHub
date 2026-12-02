@@ -54,8 +54,7 @@
       <nav class="desk-nav" aria-label="Primary">
         <a href="#reasons">Today</a>
         <a href="#expiring">Expiring</a>
-        <a href="#weeklyBest">Best Deals</a>
-        <a href="#newWeek">New</a>
+        <a href="#weeklyBest">Deals</a>
         <a href="#giveaways">Browse</a>
         <a href="#play">Play</a>
       </nav>
@@ -111,9 +110,8 @@
       <div class="wrap">
         <div class="section-head split-head">
           <div>
-            <p class="eyebrow">Daily Check-In</p>
-            <h2>🔥 Today's Reasons to Visit</h2>
-            <p class="lede">Fresh picks rotated every day at midnight.</p>
+            <p class="eyebrow">Daily Curation</p>
+            <h2>Today's Reasons to Visit</h2>
           </div>
           <span id="dailyDateBadge" class="daily-date-pill"></span>
         </div>
@@ -128,9 +126,8 @@
     <section id="discovery">
       <div class="wrap">
         <div class="section-head">
-          <p class="eyebrow">Curated Daily Picks</p>
+          <p class="eyebrow">Daily Picks</p>
           <h2>Hidden Gem &amp; Lucky Discovery</h2>
-          <p class="lede">Two hand-picked drops rotated daily so there is always something new to uncover.</p>
         </div>
         <div class="discovery-grid">
           <div id="hiddenGemMount"></div>
@@ -143,9 +140,8 @@
       <div class="wrap">
         <div class="section-head split-head">
           <div>
-            <p class="eyebrow urgency-eyebrow">⚡ Time-Sensitive Drops</p>
+            <p class="eyebrow urgency-eyebrow">Time-Sensitive</p>
             <h2>Expiring Soon</h2>
-            <p class="lede">Claim these offers before their countdown locks.</p>
           </div>
           <div id="expiringTabs" class="urg-tabs" role="tablist" aria-label="Filter expiring giveaways"></div>
         </div>
@@ -157,9 +153,8 @@
     <section id="weeklyBest">
       <div class="wrap">
         <div class="section-head">
-          <p class="eyebrow">Weekly Curated Ranking</p>
+          <p class="eyebrow">Weekly Ranking</p>
           <h2>This Week's Best Deals</h2>
-          <p class="lede">Standout picks across value, RPG, MMORPG, and indie.</p>
         </div>
         <div id="weeklyBestMount" class="weekly-grid"></div>
       </div>
@@ -171,7 +166,6 @@
           <div>
             <p class="eyebrow">Fresh Drops</p>
             <h2>New This Week</h2>
-            <p class="lede">Giveaways added within the last 7 days.</p>
           </div>
           <span id="newWeekCount" class="daily-date-pill"></span>
         </div>
@@ -182,9 +176,8 @@
     <section id="featured">
       <div class="wrap">
         <div class="section-head">
-          <p class="eyebrow">Daily Featured Game</p>
-          <h2>Today's spotlight</h2>
-          <p class="lede">Held until midnight as today's top all-round pick.</p>
+          <p class="eyebrow">Spotlight</p>
+          <h2>Featured Free Game</h2>
         </div>
         <div id="featuredMount"></div>
       </div>
@@ -194,11 +187,10 @@
       <div class="wrap">
         <div class="section-head split-head">
           <div>
-            <p class="eyebrow">AI Gaming News</p>
-            <h2>Today's Gaming Highlights</h2>
-            <p class="lede">Live snapshot of top ratings, highest values, and closing timers.</p>
+            <p class="eyebrow">Market Snapshot</p>
+            <h2>Today's Highlights</h2>
           </div>
-          <button id="surpriseBtn" class="btn btn-gold" type="button" data-action="surprise">✨ Surprise Me</button>
+          <button id="surpriseBtn" class="btn btn-gold" type="button" data-action="surprise">Surprise Me</button>
         </div>
         <div id="newsMount"></div>
       </div>
@@ -207,12 +199,11 @@
     <section id="top5">
       <div class="wrap">
         <div class="section-head">
-          <p class="eyebrow">Live ranking</p>
+          <p class="eyebrow">Top Charts</p>
           <h2>Top 5 Games Today</h2>
-          <p class="lede">Ranked by worth, freshness, and platform reach.</p>
           <details class="formula">
-            <summary>How the rating works</summary>
-            <p>Rating = worth 50% + freshness 30% + platform availability 20%. Worth and platform counts are scaled against the rest of today's board. Freshness starts at 100 when a giveaway is posted and fades to 0 over 21 days.</p>
+            <summary>How ratings work</summary>
+            <p>Rating = worth 50% + freshness 30% + platform availability 20%. Freshness fades over 21 days.</p>
           </details>
         </div>
         <div id="top5Mount" class="top5"></div>
@@ -222,9 +213,8 @@
     <section id="trending">
       <div class="wrap">
         <div class="section-head">
-          <p class="eyebrow">Carousel</p>
+          <p class="eyebrow">Most Claimed</p>
           <h2>Trending Giveaways</h2>
-          <p class="lede">Most active claims and newest drops across stores.</p>
         </div>
         <div class="trend-wrap">
           <button id="trendPrev" class="trend-arrow prev" type="button" aria-label="Previous giveaways">‹</button>
@@ -237,9 +227,8 @@
     <section id="categories">
       <div class="wrap">
         <div class="section-head">
-          <p class="eyebrow">Stores</p>
-          <h2>Browse by category</h2>
-          <p class="lede">Jump straight into your preferred storefront.</p>
+          <p class="eyebrow">Storefronts</p>
+          <h2>Browse by Store</h2>
         </div>
         <div id="categoryMount" class="cats"></div>
       </div>
@@ -249,9 +238,8 @@
       <div class="wrap">
         <div class="section-head split-head">
           <div>
-            <p class="eyebrow">Full board</p>
-            <h2>All giveaways</h2>
-            <p class="lede">Search, filter, and claim directly from any card.</p>
+            <p class="eyebrow">Catalog</p>
+            <h2>All Giveaways</h2>
           </div>
           <p id="feedStatus" class="feed-status"></p>
         </div>
@@ -297,20 +285,18 @@
         <div>
           <div class="section-head">
             <p class="eyebrow">Hot Score</p>
-            <h2>Top 10 Worth Claiming Today</h2>
-            <p class="lede">A proprietary score for what deserves a claim before the day moves on.</p>
+            <h2>Top 10 Worth Claiming</h2>
             <details class="formula">
               <summary>How Hot Score works</summary>
-              <p>Hot Score = listed dollar worth + number of platforms + urgency. Urgency rises as the end date gets closer, across a 14-day window. Offers with no end date get a small urgency value so they stay on the board without outranking games that are about to expire.</p>
+              <p>Hot Score combines listed value, platform count, and time urgency over a 14-day window.</p>
             </details>
           </div>
           <div id="hotMount"></div>
         </div>
         <div id="radar">
           <div class="section-head">
-            <p class="eyebrow">Giveaway Radar</p>
-            <h2>Countdown heat</h2>
-            <p class="lede">The meter moves from green to orange to red as the clock runs down.</p>
+            <p class="eyebrow">Radar</p>
+            <h2>Countdown Heat</h2>
           </div>
           <div id="radarMount" class="radar-list"></div>
         </div>
@@ -321,25 +307,23 @@
       <div class="wrap play-grid">
         <div>
           <div class="section-head">
-            <p class="eyebrow">Daily treasure</p>
-            <h2>🎁 Mystery Giveaway</h2>
-            <p class="lede">A sealed pick from outside the top of the board. Flip the card to reveal it.</p>
+            <p class="eyebrow">Daily Mystery</p>
+            <h2>Mystery Giveaway</h2>
           </div>
           <div id="mysteryMount"></div>
         </div>
         <div>
           <div class="section-head">
-            <p class="eyebrow">Lucky spin</p>
-            <h2>Let the wheel choose</h2>
-            <p class="lede">Eight live giveaways. The pointer at the top is the recommendation.</p>
+            <p class="eyebrow">Lucky Spin</p>
+            <h2>Spin for a Game</h2>
           </div>
           <div class="wheel-panel glass">
             <div class="wheel-wrap">
               <div class="pointer" aria-hidden="true"></div>
               <canvas id="wheel" width="640" height="640" role="img" aria-label="Giveaway spin wheel"></canvas>
             </div>
-            <button id="spinBtn" class="btn btn-gold spin-btn" type="button" disabled>🎲 Pick A Random Game</button>
-            <div id="wheelResult" class="wheel-result" aria-live="polite">Spin the wheel for a recommendation.</div>
+            <button id="spinBtn" class="btn btn-gold spin-btn" type="button" disabled>Spin the Wheel</button>
+            <div id="wheelResult" class="wheel-result" aria-live="polite">Spin to get a random recommendation.</div>
           </div>
         </div>
       </div>
@@ -349,9 +333,8 @@
       <div class="wrap quest-layout">
         <div>
           <div class="section-head">
-            <p class="eyebrow">Today only</p>
-            <h2>Daily quests</h2>
-            <p class="lede">A short loop that resets at midnight on this device. Progress stays in your browser.</p>
+            <p class="eyebrow">Daily</p>
+            <h2>Quests</h2>
           </div>
           <div id="questMount" class="quest-card glass"></div>
         </div>
@@ -359,7 +342,6 @@
           <div class="section-head">
             <p class="eyebrow">Locker</p>
             <h2>Achievements</h2>
-            <p class="lede">Unlock them by hunting, spinning, and revealing. One stays hidden.</p>
           </div>
           <ul id="achMount" class="ach-list"></ul>
         </div>
@@ -385,17 +367,17 @@
             <strong>Free Games <span class="logo-accent">Hub</span></strong>
           </span>
         </a>
-        <p>A discovery desk for legitimate game giveaways. Built for players, readable enough for a media kit.</p>
+        <p>Curated storefront for active PC &amp; console giveaways.</p>
       </div>
       <div>
-        <p>Giveaway data is fetched from the <a href="https://www.gamerpower.com/api-read" target="_blank" rel="noopener noreferrer">GamerPower API</a> and cached on this device for 30 minutes.</p>
-        <p>Not affiliated with Epic Games, Valve, Sony, Microsoft, Nintendo, or Riot Games. Platform names are used so you can filter real storefront offers.</p>
+        <p>Live catalog via <a href="https://www.gamerpower.com/api-read" target="_blank" rel="noopener noreferrer">GamerPower API</a>, cached locally for 30 minutes.</p>
+        <p>Not affiliated with Epic Games, Valve, Sony, Microsoft, Nintendo, or Riot Games.</p>
         <a href="#top">Back to top</a>
       </div>
     </div>
   </footer>
 
-  <button id="surpriseFab" class="btn btn-gold fab" type="button" data-action="surprise">✨ Surprise Me</button>
+  <button id="surpriseFab" class="btn btn-gold fab" type="button" data-action="surprise">Surprise Me</button>
 
   <div id="modal" class="modal" hidden>
     <div class="modal-backdrop" data-close></div>

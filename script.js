@@ -421,11 +421,18 @@
     `;
   }
 
+  function renderCardMeta(item, includeTime = false) {
+    const parts = [item.platformsList.slice(0, 2).join(", "), item.worthVal > 0 ? item.worthLabel : "Free"];
+    if (includeTime && item.msLeft !== null) {
+      parts.push(formatDuration(item.msLeft));
+    }
+    return `<p class="card-meta">${escapeHtml(parts.join(" · "))}</p>`;
+  }
+
   function renderThumb(item, extraHtml = "") {
     return `
       <div class="thumb">
         <img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.title)}" loading="lazy">
-        <span class="worth-pill">${escapeHtml(item.worthLabel)}</span>
         ${extraHtml}
       </div>
     `;
@@ -817,25 +824,19 @@
     if (!els.heroSlides || !state.heroItems.length) return;
     const entry = state.heroItems[state.heroIndex] || state.heroItems[0];
     const item = entry.item || entry;
-    const role = entry.role || "Featured";
-    const timeText = item.msLeft !== null ? formatDuration(item.msLeft) : "Active now";
-    const statusParts = [role, "Free Now"];
-    if (item.worthVal > 0) statusParts.push(`${item.worthLabel} Value`);
-    statusParts.push(timeText);
-    const statusText = statusParts.join(" · ");
 
     els.heroSlides.innerHTML = `
-      <article class="hero-slide">
+      <article class="hero-slide" data-open-id="${escapeHtml(item.id)}">
         <div class="hero-bg" style="background-image:url('${escapeHtml(item.image)}')"></div>
         <div class="hero-scrim"></div>
         <div class="wrap hero-stage">
           <div class="hero-copy">
-            <p class="hero-status"><span class="status-dot" aria-hidden="true"></span><span>${escapeHtml(statusText)}</span></p>
+            <p class="hero-status">Free Now</p>
             <h2 class="hero-title">${escapeHtml(item.title)}</h2>
             <p class="hero-desc">${escapeHtml(item.description)}</p>
             <div class="hero-actions">
               <a class="btn btn-primary" href="${escapeHtml(item.openUrl)}" target="_blank" rel="noopener noreferrer">Claim Free</a>
-              <button class="btn btn-ghost" type="button" data-open-id="${escapeHtml(item.id)}">Details</button>
+              <button class="btn btn-ghost hero-details-btn" type="button" data-open-id="${escapeHtml(item.id)}">Details</button>
             </div>
           </div>
           <button class="hero-media" type="button" data-open-id="${escapeHtml(item.id)}" aria-label="View details for ${escapeHtml(item.title)}">
@@ -878,13 +879,13 @@
       newPick && {
         tag: "New Giveaway",
         tagCls: "",
-        hook: newPick.ageDays <= 1 ? "Dropped within 24 hours" : `Added ${Math.max(1, Math.round(newPick.ageDays))}d ago`,
+        hook: newPick.ageDays <= 1 ? "Added today" : `${Math.max(1, Math.round(newPick.ageDays))}d ago`,
         item: newPick
       },
       hiddenGem && {
         tag: "Hidden Gem",
         tagCls: "is-gold",
-        hook: `Daily pick · ${hiddenGem.worthLabel} value`,
+        hook: `${hiddenGem.worthLabel} value`,
         item: hiddenGem
       },
       endingPick && {
@@ -896,7 +897,7 @@
       lucky && {
         tag: "Lucky Discovery",
         tagCls: "",
-        hook: `${lucky.platformsList.slice(0, 2).join(", ")} · ${lucky.type}`,
+        hook: `${lucky.platformsList[0] || "PC"} · ${lucky.worthLabel}`,
         item: lucky
       }
     ].filter(Boolean);
@@ -921,15 +922,15 @@
     if (!item) return "";
     const seed = dayNumberSeed(todayKey(), `reason:${item.id}`) % 3;
     if (item.msLeft !== null && item.daysLeft <= 5) {
-      return `Closing in ${formatDuration(item.msLeft)} with ${item.worthLabel} listed value — easy to miss before it expires.`;
+      return `Closes in ${formatDuration(item.msLeft)} · ${item.worthLabel} value.`;
     }
     if (seed === 0 && item.worthVal > 0) {
-      return `Delivers ${item.worthLabel} in value across ${item.platformsList.slice(0, 2).join(" & ")} with a ${item.rating}/100 score.`;
+      return `${item.worthLabel} value on ${item.platformsList.slice(0, 2).join(" & ")}.`;
     }
     if (seed === 1) {
-      return `Selected for today's rotation as an underrated ${item.type.toLowerCase()} offer with steady player interest (${formatUsers(item.users)} claims).`;
+      return `Underrated ${item.type.toLowerCase()} pick with ${formatUsers(item.users)} claims.`;
     }
-    return `Fresh daily recommendation from the live ${item.platformsList[0] || "PC"} board so you see beyond the usual top ranks.`;
+    return `Daily wildcard from the ${item.platformsList[0] || "PC"} catalog.`;
   }
 
   function renderDiscovery() {
@@ -937,19 +938,16 @@
     if (els.hiddenGemMount && hiddenGem) {
       const gemNote =
         hiddenGem.worthVal > 0
-          ? `Worth ${hiddenGem.worthLabel} with only ${formatUsers(hiddenGem.users)} claims so far — rotated daily by date.`
-          : `Under-the-radar ${hiddenGem.type.toLowerCase()} drop across ${hiddenGem.platformsList.slice(0, 2).join(", ")} — rotated daily by date.`;
+          ? `${hiddenGem.worthLabel} value · ${formatUsers(hiddenGem.users)} claims`
+          : `Under-the-radar ${hiddenGem.type.toLowerCase()} on ${hiddenGem.platformsList[0] || "PC"}`;
       els.hiddenGemMount.innerHTML = `
-        <article class="discovery-card">
+        <article class="discovery-card" data-open-id="${escapeHtml(hiddenGem.id)}">
           ${renderThumb(hiddenGem)}
           <div class="discovery-body">
-            <span class="discovery-badge is-gem">🎯 Hidden Gem of the Day</span>
+            <span class="discovery-badge is-gem">Hidden Gem of the Day</span>
             <h3>${escapeHtml(hiddenGem.title)}</h3>
             <p class="desc">${escapeHtml(hiddenGem.description)}</p>
-            <div class="pick-reason">
-              <strong>Today's Gem Note</strong>
-              <span>${escapeHtml(gemNote)}</span>
-            </div>
+            <p class="pick-note"><strong>Why today:</strong> ${escapeHtml(gemNote)}</p>
             <div class="hero-actions">
               <a class="btn btn-primary" href="${escapeHtml(hiddenGem.openUrl)}" target="_blank" rel="noopener noreferrer">Claim Free</a>
               <button class="btn btn-ghost" type="button" data-open-id="${escapeHtml(hiddenGem.id)}">Details</button>
@@ -962,16 +960,13 @@
 
     if (els.luckyMount && lucky) {
       els.luckyMount.innerHTML = `
-        <article class="discovery-card">
+        <article class="discovery-card" data-open-id="${escapeHtml(lucky.id)}">
           ${renderThumb(lucky)}
           <div class="discovery-body">
-            <span class="discovery-badge">🎲 Lucky Discovery</span>
+            <span class="discovery-badge">Lucky Discovery</span>
             <h3>${escapeHtml(lucky.title)}</h3>
             <p class="desc">${escapeHtml(lucky.description)}</p>
-            <div class="pick-reason">
-              <strong>Why we picked this game</strong>
-              <span>${escapeHtml(buildLuckyReason(lucky))}</span>
-            </div>
+            <p class="pick-note"><strong>Why we picked it:</strong> ${escapeHtml(buildLuckyReason(lucky))}</p>
             <div class="hero-actions">
               <a class="btn btn-primary" href="${escapeHtml(lucky.openUrl)}" target="_blank" rel="noopener noreferrer">Claim Free</a>
               <button class="btn btn-ghost" type="button" data-open-id="${escapeHtml(lucky.id)}">Details</button>
@@ -1143,12 +1138,12 @@
         const tierCls = item.daysLeft <= 1 ? "is-24h" : item.daysLeft <= 3 ? "is-3d" : "is-7d";
         return `
           <article class="expiring-card ${tierCls}" data-open-id="${escapeHtml(item.id)}">
-            ${renderThumb(item, `<span class="countdown-badge ${tierCls}">⏱ ${escapeHtml(formatDuration(item.msLeft))}</span>`)}
+            ${renderThumb(item, `<span class="countdown-badge ${tierCls}">${escapeHtml(formatDuration(item.msLeft))}</span>`)}
             <div class="g-body">
-              ${renderPlatforms(item.platformsList, 2)}
+              ${renderCardMeta(item, false)}
               <h3><button class="title-btn" type="button" data-open-id="${escapeHtml(item.id)}">${escapeHtml(item.title)}</button></h3>
               <p class="desc">${escapeHtml(item.description)}</p>
-              <a class="btn btn-primary" href="${escapeHtml(item.openUrl)}" target="_blank" rel="noopener noreferrer">Claim Before Lock</a>
+              <a class="btn btn-primary" href="${escapeHtml(item.openUrl)}" target="_blank" rel="noopener noreferrer">Claim Free</a>
             </div>
           </article>
         `;
@@ -1200,7 +1195,7 @@
         <article class="weekly-card" data-open-id="${escapeHtml(item.id)}">
           ${renderThumb(item, `<span class="deal-tag ${cls}">${escapeHtml(label)}</span>`)}
           <div class="g-body">
-            ${renderPlatforms(item.platformsList, 2)}
+            ${renderCardMeta(item, false)}
             <h3><button class="title-btn" type="button" data-open-id="${escapeHtml(item.id)}">${escapeHtml(item.title)}</button></h3>
             <p class="desc">${escapeHtml(item.description)}</p>
             <a class="btn btn-primary" href="${escapeHtml(item.openUrl)}" target="_blank" rel="noopener noreferrer">Claim Free</a>
@@ -1226,7 +1221,7 @@
       els.newWeekMount.innerHTML = `
         <div class="empty">
           <h3>No major additions this week.</h3>
-          <p class="muted">Explore Today's Hidden Gem or the Full Board while new drops arrive.</p>
+          <p class="muted">Check Today's Hidden Gem or All Giveaways for active offers.</p>
         </div>
       `;
       return;
@@ -1235,12 +1230,12 @@
     els.newWeekMount.innerHTML = recent
       .slice(0, 8)
       .map((item, idx) => {
-        const ageLabel = item.ageDays < 1 ? "Added Today" : `${Math.floor(item.ageDays)}d ago`;
+        const ageLabel = item.ageDays < 1 ? "Today" : `${Math.floor(item.ageDays)}d ago`;
         return `
           <article class="g-card" style="--i:${Math.min(idx, 8)}" data-open-id="${escapeHtml(item.id)}">
             ${renderThumb(item, `<span class="new-pill">${escapeHtml(ageLabel)}</span>`)}
             <div class="g-body">
-              ${renderPlatforms(item.platformsList, 2)}
+              ${renderCardMeta(item, false)}
               <h3><button class="title-btn" type="button" data-open-id="${escapeHtml(item.id)}">${escapeHtml(item.title)}</button></h3>
               <p class="desc">${escapeHtml(item.description)}</p>
               <a class="btn btn-primary" href="${escapeHtml(item.openUrl)}" target="_blank" rel="noopener noreferrer">Claim Free</a>
@@ -1337,20 +1332,15 @@
     const timeText = item.msLeft !== null ? formatDuration(item.msLeft) : "Active offer";
 
     els.featuredMount.innerHTML = `
-      <article class="feature">
+      <article class="feature" data-open-id="${escapeHtml(item.id)}">
         <div class="feature-copy">
           <span class="badge-rec">Featured Until Midnight</span>
           <h3>${escapeHtml(item.title)}</h3>
           <p class="muted">${escapeHtml(item.description)}</p>
-          ${renderPlatforms(item.platformsList, 5)}
-          <div class="chip-row">
-            <span class="chip chip-gold">Worth ${escapeHtml(item.worthLabel)}</span>
-            <span class="chip">Rating ${item.rating}/100</span>
-            <span class="chip">${escapeHtml(timeText)}</span>
-          </div>
+          <p class="card-meta">${escapeHtml(item.platformsList.slice(0, 3).join(", "))} · ${escapeHtml(item.worthLabel)} · ${escapeHtml(timeText)}</p>
           <div class="hero-actions">
             <a class="btn btn-primary" href="${escapeHtml(item.openUrl)}" target="_blank" rel="noopener noreferrer">Claim Free</a>
-            <button class="btn btn-ghost" type="button" data-open-id="${escapeHtml(item.id)}">Inspect Offer</button>
+            <button class="btn btn-ghost" type="button" data-open-id="${escapeHtml(item.id)}">Details</button>
           </div>
         </div>
         ${renderThumb(item)}
@@ -1372,16 +1362,12 @@
       .slice(0, 3);
 
     const topGame = bestAllRound[0];
-    const leadText = `Today's board tracks ${state.items.length} active giveaways worth $${totalWorth.toLocaleString()} combined. ${
-      topGame ? `${topGame.title} leads the overall rating at ${topGame.rating}/100` : ""
-    }${
-      closingSoon[0]
-        ? `, while ${closingSoon[0].title} is closing fastest (${formatDuration(closingSoon[0].msLeft)}).`
-        : "."
+    const leadText = `${state.items.length} active giveaways worth $${totalWorth.toLocaleString()} combined${
+      topGame ? ` — led by ${topGame.title} (${topGame.rating}/100).` : "."
     }`;
 
     const renderList = (list, labelFn) => {
-      if (!list.length) return `<p class="muted">No timed expirations on the board right now.</p>`;
+      if (!list.length) return `<p class="muted">No timed expirations right now.</p>`;
       return `
         <ul class="news-list">
           ${list
@@ -1405,15 +1391,15 @@
           <p>${escapeHtml(leadText)}</p>
         </div>
         <article class="news-card">
-          <h3>Best All-Round</h3>
+          <h3>Top Rated</h3>
           ${renderList(bestAllRound, (g) => `${g.rating}/100`)}
         </article>
         <article class="news-card">
-          <h3>Highest Listed Price</h3>
+          <h3>Highest Value</h3>
           ${renderList(highestWorth, (g) => g.worthLabel)}
         </article>
         <article class="news-card">
-          <h3>Running Out of Time</h3>
+          <h3>Ending Soonest</h3>
           ${renderList(closingSoon, (g) => formatDuration(g.msLeft))}
         </article>
       </div>
@@ -1440,7 +1426,7 @@
                   <strong>${item.rating}</strong>
                 </div>
               </div>
-              ${renderPlatforms(item.platformsList, 3)}
+              ${renderCardMeta(item, false)}
               <p class="desc">${escapeHtml(item.description)}</p>
             </div>
           </article>
@@ -1464,8 +1450,7 @@
           ${renderThumb(item, item.isNew ? `<span class="new-pill">New</span>` : "")}
           <div class="trend-body">
             <h3>${escapeHtml(item.title)}</h3>
-            <p>${escapeHtml(formatUsers(item.users))} claims · ${escapeHtml(item.type)}</p>
-            ${renderPlatforms(item.platformsList, 3)}
+            <p class="card-meta">${escapeHtml(formatUsers(item.users))} claims · ${escapeHtml(item.platformsList[0] || "PC")} · ${escapeHtml(item.worthLabel)}</p>
           </div>
         </article>
       `
@@ -1484,8 +1469,7 @@
           <span class="cat-icon" aria-hidden="true">${cat.icon}</span>
           <span>
             <strong>${escapeHtml(cat.key)}</strong>
-            <small>${count} live ${count === 1 ? "offer" : "offers"}</small>
-            <em>${escapeHtml(cat.subtitle)}</em>
+            <small>${count} live</small>
           </span>
         </button>
       `;
@@ -1601,31 +1585,16 @@
     els.grid.innerHTML = list
       .map((item, idx) => {
         const isUrgent = item.daysLeft !== null && item.daysLeft <= 2;
-        const endsLabel = item.msLeft !== null ? formatDuration(item.msLeft) : "Open-ended";
         return `
           <article class="g-card" style="--i:${Math.min(idx, 16)}" data-open-id="${escapeHtml(item.id)}">
             ${renderThumb(item, item.isNew ? `<span class="new-pill">New</span>` : "")}
             <div class="g-body">
-              ${renderPlatforms(item.platformsList, 3)}
+              <p class="card-meta${isUrgent ? " is-urgent" : ""}">${escapeHtml(item.platformsList.slice(0, 2).join(", "))} · ${escapeHtml(item.worthLabel)}${item.msLeft !== null ? ` · ${escapeHtml(formatDuration(item.msLeft))}` : ""}</p>
               <h3>
                 <button class="title-btn" type="button" data-open-id="${escapeHtml(item.id)}">${escapeHtml(item.title)}</button>
               </h3>
               <p class="desc">${escapeHtml(item.description)}</p>
-              <dl class="meta">
-                <div>
-                  <dt>Worth</dt>
-                  <dd>${escapeHtml(item.worthLabel)}</dd>
-                </div>
-                <div>
-                  <dt>Claims</dt>
-                  <dd>${escapeHtml(formatUsers(item.users))}</dd>
-                </div>
-                <div class="wide">
-                  <dt>Ends</dt>
-                  <dd class="${isUrgent ? "is-hot" : ""}">${escapeHtml(endsLabel)}</dd>
-                </div>
-              </dl>
-              <a class="btn btn-primary" href="${escapeHtml(item.openUrl)}" target="_blank" rel="noopener noreferrer">Claim Giveaway</a>
+              <a class="btn btn-primary" href="${escapeHtml(item.openUrl)}" target="_blank" rel="noopener noreferrer">Claim Free</a>
             </div>
           </article>
         `;
