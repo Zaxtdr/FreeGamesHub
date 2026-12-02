@@ -38,6 +38,7 @@
     hiddenGemMount: $("#hiddenGemMount"),
     luckyMount: $("#luckyMount"),
     expiringTabs: $("#expiringTabs"),
+    expiringHeatmap: $("#expiringHeatmap"),
     expiringMount: $("#expiringMount"),
     weeklyBestMount: $("#weeklyBestMount"),
     newWeekCount: $("#newWeekCount"),
@@ -982,6 +983,111 @@
     }
   }
 
+  function renderExpiringHeatmap(timed) {
+    if (!els.expiringHeatmap) return;
+    const now = Date.now();
+    const buckets = Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(now + i * 86400000);
+      const label = i === 0 ? "Today" : d.toLocaleDateString(undefined, { weekday: "short" });
+      return { day: i, label, count: 0 };
+    });
+
+    timed.forEach((g) => {
+      const idx = Math.min(6, Math.max(0, Math.floor((g.msLeft || 0) / 86400000)));
+      buckets[idx].count += 1;
+    });
+
+    const maxCount = Math.max(1, ...buckets.map((b) => b.count));
+    const hasTimed = timed.length > 0;
+    const peakBucket = buckets.reduce((best, b) => (b.count > best.count ? b : best), buckets[0]);
+    const activeLimit = state.expiringWindow === "24h" ? 0 : state.expiringWindow === "3d" ? 2 : 6;
+
+    const pts = buckets.map((b, i) => {
+      const x = (i + 0.5) * 100;
+      const ratio = hasTimed ? b.count / maxCount : 0;
+      const y = 36 - ratio * 26;
+      return { x, y, ...b };
+    });
+
+    let linePath = `M ${pts[0].x} ${pts[0].y.toFixed(2)}`;
+    for (let i = 1; i < pts.length; i++) {
+      const prev = pts[i - 1];
+      const curr = pts[i];
+      const midX = ((prev.x + curr.x) / 2).toFixed(2);
+      linePath += ` C ${midX} ${prev.y.toFixed(2)}, ${midX} ${curr.y.toFixed(2)}, ${curr.x} ${curr.y.toFixed(2)}`;
+    }
+    const areaPath = `${linePath} L ${pts[pts.length - 1].x} 42 L ${pts[0].x} 42 Z`;
+
+    const summaryText = hasTimed
+      ? `${timed.length} ending in 7d · Peak ${peakBucket.label} (${peakBucket.count})`
+      : "No expirations scheduled in the next 7 days";
+
+    els.expiringHeatmap.innerHTML = `
+      <div class="exp-heat-head">
+        <div>
+          <span class="exp-heat-title">7-Day Expiration Intensity</span>
+          <span class="exp-heat-summary"> · ${escapeHtml(summaryText)}</span>
+        </div>
+        <div class="exp-heat-legend" aria-hidden="true">
+          <span>Low</span>
+          <span class="exp-legend-swatches">
+            <i class="heat-0"></i><i class="heat-1"></i><i class="heat-2"></i><i class="heat-3"></i><i class="heat-4"></i>
+          </span>
+          <span>Peak</span>
+        </div>
+      </div>
+      <div class="exp-spark-wrap" aria-hidden="true">
+        <svg class="exp-spark-svg" viewBox="0 0 700 44" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="expSparkGrad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#f59e0b"/>
+              <stop offset="55%" stop-color="#ea580c"/>
+              <stop offset="100%" stop-color="#dc2626"/>
+            </linearGradient>
+            <linearGradient id="expSparkFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#dc2626" stop-opacity="0.24"/>
+              <stop offset="100%" stop-color="#f59e0b" stop-opacity="0.02"/>
+            </linearGradient>
+          </defs>
+          <path class="exp-spark-area" d="${areaPath}"/>
+          <path class="exp-spark-line" d="${linePath}"/>
+        </svg>
+        ${pts
+          .map((p, i) => {
+            const isPeak = hasTimed && p.count > 0 && p.count === maxCount;
+            const dotCls = isPeak ? "is-peak" : p.count > 0 ? "is-active" : "";
+            const leftPct = (((i + 0.5) / 7) * 100).toFixed(4);
+            const topPct = ((p.y / 44) * 100).toFixed(4);
+            return `<span class="exp-spark-dot ${dotCls}" style="left:${leftPct}%;top:${topPct}%"></span>`;
+          })
+          .join("")}
+      </div>
+      <div class="exp-heat-grid">
+        ${buckets
+          .map((b) => {
+            const level = !hasTimed || b.count === 0 ? 0 : Math.min(4, Math.ceil((b.count / maxCount) * 4));
+            const winTarget = b.day === 0 ? "24h" : b.day <= 2 ? "3d" : "7d";
+            const dimmed = b.day > activeLimit ? " is-dimmed" : "";
+            const todayCls = b.day === 0 ? " is-today" : "";
+            const unit = b.count === 1 ? "giveaway" : "giveaways";
+            return `
+              <button
+                class="exp-heat-cell heat-${level}${dimmed}${todayCls}"
+                type="button"
+                data-urg-tab="${winTarget}"
+                title="${escapeHtml(`${b.label}: ${b.count} ${unit} ending`)}"
+                aria-label="${escapeHtml(`${b.label}: ${b.count} ${unit} ending`)}"
+              >
+                <span class="exp-heat-tile">${b.count}</span>
+                <span class="exp-heat-day">${escapeHtml(b.label)}</span>
+              </button>
+            `;
+          })
+          .join("")}
+      </div>
+    `;
+  }
+
   function renderExpiring() {
     if (!els.expiringMount) return;
     const timed = state.items
@@ -1013,6 +1119,8 @@
         )
         .join("");
     }
+
+    renderExpiringHeatmap(timed);
 
     let list = timed;
     if (state.expiringWindow === "24h") list = w24;
