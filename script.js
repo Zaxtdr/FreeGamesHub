@@ -32,7 +32,16 @@
     heroPause: $("#heroPause"),
     heroNext: $("#heroNext"),
     heroProgressBar: $(".hero-progress > span"),
+    dailyDateBadge: $("#dailyDateBadge"),
+    reasonsMount: $("#reasonsMount"),
     statRow: $("#statRow"),
+    hiddenGemMount: $("#hiddenGemMount"),
+    luckyMount: $("#luckyMount"),
+    expiringTabs: $("#expiringTabs"),
+    expiringMount: $("#expiringMount"),
+    weeklyBestMount: $("#weeklyBestMount"),
+    newWeekCount: $("#newWeekCount"),
+    newWeekMount: $("#newWeekMount"),
     featuredMount: $("#featuredMount"),
     surpriseBtn: $("#surpriseBtn"),
     newsMount: $("#newsMount"),
@@ -75,6 +84,13 @@
     heroIndex: 0,
     heroPaused: false,
     heroTimer: null,
+    expiringWindow: "all",
+    dailyPicks: {
+      hiddenGem: null,
+      lucky: null,
+      newPick: null,
+      endingPick: null
+    },
     wheelItems: [],
     wheelAngle: 0,
     wheelSpinning: false,
@@ -204,6 +220,34 @@
     const m = String(d.getMonth() + 1).padStart(2, "0");
     const day = String(d.getDate()).padStart(2, "0");
     return `${y}-${m}-${day}`;
+  }
+
+  function weekKey() {
+    const d = new Date();
+    const utc = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+    const dayNum = utc.getUTCDay() || 7;
+    utc.setUTCDate(utc.getUTCDate() + 4 - dayNum);
+    const yearStart = new Date(Date.UTC(utc.getUTCFullYear(), 0, 1));
+    const weekNo = Math.ceil(((utc - yearStart) / 86400000 + 1) / 7);
+    return `${utc.getUTCFullYear()}-W${String(weekNo).padStart(2, "0")}`;
+  }
+
+  function dayNumberSeed(keyStr = todayKey(), salt = "") {
+    const str = `${keyStr}:${salt}`;
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+
+  function pickSeededFromPool(pool, keyStr, salt, excludeIds = new Set()) {
+    if (!pool.length) return null;
+    const filtered = pool.filter((g) => !excludeIds.has(g.id));
+    const candidates = filtered.length ? filtered : pool;
+    const idx = dayNumberSeed(keyStr, salt) % candidates.length;
+    return candidates[idx];
   }
 
   function readStorage(key, fallback) {
@@ -708,10 +752,76 @@
     }).join("");
   }
 
+  function computeDailyCurations() {
+    const today = todayKey();
+    const items = state.items;
+    if (!items.length) return;
+
+    const byRating = [...items].sort((a, b) => b.rating - a.rating || b.worthVal - a.worthVal);
+    const byWorth = [...items].sort((a, b) => b.worthVal - a.worthVal || b.rating - a.rating);
+    const byNewest = [...items].sort((a, b) => b.publishedMs - a.publishedMs);
+    const byClaims = [...items].sort((a, b) => b.users - a.users || b.rating - a.rating);
+    const timedSoon = items.filter((g) => g.msLeft !== null).sort((a, b) => a.msLeft - b.msLeft);
+
+    const gemCandidatesRaw = byRating.slice(5);
+    const gemFullGames = gemCandidatesRaw.filter(
+      (g) => g.type.toLowerCase() === "game" || g.worthVal > 0
+    );
+    const gemPool = gemFullGames.length ? gemFullGames : gemCandidatesRaw.length ? gemCandidatesRaw : items;
+    const hiddenGem = pickSeededFromPool(gemPool, today, "hidden-gem");
+
+    const used = new Set(hiddenGem ? [hiddenGem.id] : []);
+    const luckyItem = pickSeededFromPool(items, today, "lucky-discovery", used);
+    if (luckyItem) used.add(luckyItem.id);
+
+    const newPick = pickSeededFromPool(byNewest.slice(0, 6), today, "daily-new", used) || byNewest[0];
+    if (newPick) used.add(newPick.id);
+
+    const endingPool = timedSoon.length ? timedSoon.slice(0, 6) : byRating.slice(0, 6);
+    const endingPick = pickSeededFromPool(endingPool, today, "daily-ending", used) || endingPool[0];
+
+    state.dailyPicks = {
+      hiddenGem,
+      lucky: luckyItem,
+      newPick,
+      endingPick
+    };
+
+    const heroUsed = new Set();
+    const slots = [];
+    const pushHero = (pool, role, salt) => {
+      const pick = pickSeededFromPool(pool, today, salt, heroUsed) || pickSeededFromPool(items, today, salt, heroUsed);
+      if (pick) {
+        heroUsed.add(pick.id);
+        slots.push({ item: pick, role });
+      }
+    };
+
+    pushHero(byWorth.slice(0, 6), "Highest Value", "hero-value");
+    pushHero(byNewest.slice(0, 6), "Newest Drop", "hero-new");
+    pushHero(byClaims.slice(0, 6), "Most Claimed", "hero-claimed");
+    if (hiddenGem && !heroUsed.has(hiddenGem.id)) {
+      heroUsed.add(hiddenGem.id);
+      slots.push({ item: hiddenGem, role: "Hidden Gem" });
+    } else {
+      pushHero(gemPool, "Hidden Gem", "hero-gem");
+    }
+
+    const offset = slots.length ? dayNumberSeed(today, "hero-order") % slots.length : 0;
+    state.heroItems = slots.slice(offset).concat(slots.slice(0, offset));
+    state.heroIndex = 0;
+  }
+
   function renderHero() {
     if (!els.heroSlides || !state.heroItems.length) return;
-    const item = state.heroItems[state.heroIndex] || state.heroItems[0];
+    const entry = state.heroItems[state.heroIndex] || state.heroItems[0];
+    const item = entry.item || entry;
+    const role = entry.role || "Featured";
     const timeText = item.msLeft !== null ? formatDuration(item.msLeft) : "Active now";
+    const statusParts = [role, "Free Now"];
+    if (item.worthVal > 0) statusParts.push(`${item.worthLabel} Value`);
+    statusParts.push(timeText);
+    const statusText = statusParts.join(" · ");
 
     els.heroSlides.innerHTML = `
       <article class="hero-slide">
@@ -719,20 +829,12 @@
         <div class="hero-scrim"></div>
         <div class="wrap hero-stage">
           <div class="hero-copy">
-            <p class="eyebrow">${escapeHtml(item.type)} · Rating ${item.rating}/100</p>
+            <p class="hero-status"><span class="status-dot" aria-hidden="true"></span><span>${escapeHtml(statusText)}</span></p>
             <h2 class="hero-title">${escapeHtml(item.title)}</h2>
             <p class="hero-desc">${escapeHtml(item.description)}</p>
-            <div class="chip-row">
-              <span class="chip chip-gold">${escapeHtml(item.worthLabel)}</span>
-              ${item.platformsList
-                .slice(0, 3)
-                .map((p) => `<span class="chip">${escapeHtml(p)}</span>`)
-                .join("")}
-              <span class="chip">${escapeHtml(timeText)}</span>
-            </div>
             <div class="hero-actions">
-              <a class="btn btn-primary" href="${escapeHtml(item.openUrl)}" target="_blank" rel="noopener noreferrer">Claim Giveaway</a>
-              <button class="btn btn-ghost" type="button" data-open-id="${escapeHtml(item.id)}">View Details</button>
+              <a class="btn btn-primary" href="${escapeHtml(item.openUrl)}" target="_blank" rel="noopener noreferrer">Claim Free</a>
+              <button class="btn btn-ghost" type="button" data-open-id="${escapeHtml(item.id)}">Details</button>
             </div>
           </div>
           <button class="hero-media" type="button" data-open-id="${escapeHtml(item.id)}" aria-label="View details for ${escapeHtml(item.title)}">
@@ -751,13 +853,295 @@
             class="dot${idx === state.heroIndex ? " is-on" : ""}"
             type="button"
             data-hero-dot="${idx}"
-            aria-label="Go to slide ${idx + 1}: ${escapeHtml(slide.title)}"
+            aria-label="Go to slide ${idx + 1}: ${escapeHtml((slide.item || slide).title)}"
           ></button>`
         )
         .join("");
     }
 
     restartHeroProgress();
+  }
+
+  function renderReasons() {
+    if (!els.reasonsMount || !state.items.length) return;
+    if (els.dailyDateBadge) {
+      els.dailyDateBadge.textContent = new Date().toLocaleDateString(undefined, {
+        weekday: "short",
+        month: "short",
+        day: "numeric"
+      });
+    }
+
+    const { newPick, hiddenGem, endingPick, lucky } = state.dailyPicks;
+    const cards = [
+      newPick && {
+        tag: "New Giveaway",
+        tagCls: "",
+        hook: newPick.ageDays <= 1 ? "Dropped within 24 hours" : `Added ${Math.max(1, Math.round(newPick.ageDays))}d ago`,
+        item: newPick
+      },
+      hiddenGem && {
+        tag: "Hidden Gem",
+        tagCls: "is-gold",
+        hook: `Daily pick · ${hiddenGem.worthLabel} value`,
+        item: hiddenGem
+      },
+      endingPick && {
+        tag: "Ending Soon",
+        tagCls: "is-urgent",
+        hook: endingPick.msLeft !== null ? formatDuration(endingPick.msLeft) : "Limited window",
+        item: endingPick
+      },
+      lucky && {
+        tag: "Lucky Discovery",
+        tagCls: "",
+        hook: `${lucky.platformsList.slice(0, 2).join(", ")} · ${lucky.type}`,
+        item: lucky
+      }
+    ].filter(Boolean);
+
+    els.reasonsMount.innerHTML = cards
+      .map(
+        (c) => `
+        <button class="reason-card" type="button" data-open-id="${escapeHtml(c.item.id)}">
+          ${renderThumb(c.item)}
+          <div class="reason-body">
+            <span class="reason-tag ${c.tagCls}">${escapeHtml(c.tag)}</span>
+            <h3>${escapeHtml(c.item.title)}</h3>
+            <p>${escapeHtml(c.hook)}</p>
+          </div>
+        </button>`
+      )
+      .join("");
+    attachImageFallbacks(els.reasonsMount);
+  }
+
+  function buildLuckyReason(item) {
+    if (!item) return "";
+    const seed = dayNumberSeed(todayKey(), `reason:${item.id}`) % 3;
+    if (item.msLeft !== null && item.daysLeft <= 5) {
+      return `Closing in ${formatDuration(item.msLeft)} with ${item.worthLabel} listed value — easy to miss before it expires.`;
+    }
+    if (seed === 0 && item.worthVal > 0) {
+      return `Delivers ${item.worthLabel} in value across ${item.platformsList.slice(0, 2).join(" & ")} with a ${item.rating}/100 score.`;
+    }
+    if (seed === 1) {
+      return `Selected for today's rotation as an underrated ${item.type.toLowerCase()} offer with steady player interest (${formatUsers(item.users)} claims).`;
+    }
+    return `Fresh daily recommendation from the live ${item.platformsList[0] || "PC"} board so you see beyond the usual top ranks.`;
+  }
+
+  function renderDiscovery() {
+    const { hiddenGem, lucky } = state.dailyPicks;
+    if (els.hiddenGemMount && hiddenGem) {
+      const gemNote =
+        hiddenGem.worthVal > 0
+          ? `Worth ${hiddenGem.worthLabel} with only ${formatUsers(hiddenGem.users)} claims so far — rotated daily by date.`
+          : `Under-the-radar ${hiddenGem.type.toLowerCase()} drop across ${hiddenGem.platformsList.slice(0, 2).join(", ")} — rotated daily by date.`;
+      els.hiddenGemMount.innerHTML = `
+        <article class="discovery-card">
+          ${renderThumb(hiddenGem)}
+          <div class="discovery-body">
+            <span class="discovery-badge is-gem">🎯 Hidden Gem of the Day</span>
+            <h3>${escapeHtml(hiddenGem.title)}</h3>
+            <p class="desc">${escapeHtml(hiddenGem.description)}</p>
+            <div class="pick-reason">
+              <strong>Today's Gem Note</strong>
+              <span>${escapeHtml(gemNote)}</span>
+            </div>
+            <div class="hero-actions">
+              <a class="btn btn-primary" href="${escapeHtml(hiddenGem.openUrl)}" target="_blank" rel="noopener noreferrer">Claim Free</a>
+              <button class="btn btn-ghost" type="button" data-open-id="${escapeHtml(hiddenGem.id)}">Details</button>
+            </div>
+          </div>
+        </article>
+      `;
+      attachImageFallbacks(els.hiddenGemMount);
+    }
+
+    if (els.luckyMount && lucky) {
+      els.luckyMount.innerHTML = `
+        <article class="discovery-card">
+          ${renderThumb(lucky)}
+          <div class="discovery-body">
+            <span class="discovery-badge">🎲 Lucky Discovery</span>
+            <h3>${escapeHtml(lucky.title)}</h3>
+            <p class="desc">${escapeHtml(lucky.description)}</p>
+            <div class="pick-reason">
+              <strong>Why we picked this game</strong>
+              <span>${escapeHtml(buildLuckyReason(lucky))}</span>
+            </div>
+            <div class="hero-actions">
+              <a class="btn btn-primary" href="${escapeHtml(lucky.openUrl)}" target="_blank" rel="noopener noreferrer">Claim Free</a>
+              <button class="btn btn-ghost" type="button" data-open-id="${escapeHtml(lucky.id)}">Details</button>
+            </div>
+          </div>
+        </article>
+      `;
+      attachImageFallbacks(els.luckyMount);
+    }
+  }
+
+  function renderExpiring() {
+    if (!els.expiringMount) return;
+    const timed = state.items
+      .filter((g) => g.msLeft !== null && g.daysLeft <= 7)
+      .sort((a, b) => a.msLeft - b.msLeft);
+
+    const w24 = timed.filter((g) => g.daysLeft <= 1);
+    const w3d = timed.filter((g) => g.daysLeft <= 3);
+    const w7d = timed;
+
+    const tabs = [
+      { key: "all", label: `All (${timed.length})` },
+      { key: "24h", label: `24 Hours (${w24.length})` },
+      { key: "3d", label: `3 Days (${w3d.length})` },
+      { key: "7d", label: `7 Days (${w7d.length})` }
+    ];
+
+    if (els.expiringTabs) {
+      els.expiringTabs.innerHTML = tabs
+        .map(
+          (t) => `
+          <button
+            class="urg-tab${state.expiringWindow === t.key ? " is-active" : ""}"
+            type="button"
+            role="tab"
+            aria-selected="${state.expiringWindow === t.key}"
+            data-urg-tab="${t.key}"
+          >${escapeHtml(t.label)}</button>`
+        )
+        .join("");
+    }
+
+    let list = timed;
+    if (state.expiringWindow === "24h") list = w24;
+    else if (state.expiringWindow === "3d") list = w3d;
+    else if (state.expiringWindow === "7d") list = w7d;
+
+    if (!list.length) {
+      els.expiringMount.innerHTML = `
+        <div class="empty">
+          <h3>No giveaways expiring in this window</h3>
+          <p class="muted">Switch time windows above or check Countdown Radar below for longer timers.</p>
+        </div>
+      `;
+      return;
+    }
+
+    els.expiringMount.innerHTML = list
+      .slice(0, 8)
+      .map((item) => {
+        const tierCls = item.daysLeft <= 1 ? "is-24h" : item.daysLeft <= 3 ? "is-3d" : "is-7d";
+        return `
+          <article class="expiring-card ${tierCls}" data-open-id="${escapeHtml(item.id)}">
+            ${renderThumb(item, `<span class="countdown-badge ${tierCls}">⏱ ${escapeHtml(formatDuration(item.msLeft))}</span>`)}
+            <div class="g-body">
+              ${renderPlatforms(item.platformsList, 2)}
+              <h3><button class="title-btn" type="button" data-open-id="${escapeHtml(item.id)}">${escapeHtml(item.title)}</button></h3>
+              <p class="desc">${escapeHtml(item.description)}</p>
+              <a class="btn btn-primary" href="${escapeHtml(item.openUrl)}" target="_blank" rel="noopener noreferrer">Claim Before Lock</a>
+            </div>
+          </article>
+        `;
+      })
+      .join("");
+    attachImageFallbacks(els.expiringMount);
+  }
+
+  function renderWeeklyBest() {
+    if (!els.weeklyBestMount || !state.items.length) return;
+    const wk = weekKey();
+    const used = new Set();
+    const ranked = [...state.items].sort((a, b) => b.rating - a.rating || b.worthVal - a.worthVal);
+
+    const pickCategory = (matcher, cls, label, salt, fallbackPool = ranked) => {
+      const matches = ranked.filter((g) => !used.has(g.id) && matcher(g));
+      const pool = matches.length ? matches.slice(0, 4) : fallbackPool.filter((g) => !used.has(g.id)).slice(0, 5);
+      const item = pickSeededFromPool(pool.length ? pool : ranked, wk, salt, used) || ranked[0];
+      if (item) used.add(item.id);
+      return item ? { item, cls, label } : null;
+    };
+
+    const byWorth = [...state.items].sort((a, b) => b.worthVal - a.worthVal || b.rating - a.rating);
+    const deals = [
+      pickCategory((g) => g.worthVal > 0, "is-value", "Best Value", "week-value", byWorth),
+      pickCategory(
+        (g) => /\b(rpg|role-playing|action rpg|jrpg|dungeon|fantasy|dragon|wizard|quest)\b/i.test(`${g.title} ${g.description}`),
+        "is-rpg",
+        "Best RPG",
+        "week-rpg"
+      ),
+      pickCategory(
+        (g) => /\b(mmorpg|mmo|multiplayer|online|warframe|warships|tanks|star trek|guild|co-op)\b/i.test(`${g.title} ${g.description}`),
+        "is-mmo",
+        "Best MMORPG",
+        "week-mmo"
+      ),
+      pickCategory(
+        (g) => /\b(indie|itch\.io|indiegala|pixel|roguelike|platformer|puzzle|metroidvania|retro)\b/i.test(`${g.title} ${g.description} ${g.platformsRaw}`),
+        "is-indie",
+        "Best Indie",
+        "week-indie"
+      )
+    ].filter(Boolean);
+
+    els.weeklyBestMount.innerHTML = deals
+      .map(
+        ({ item, cls, label }) => `
+        <article class="weekly-card" data-open-id="${escapeHtml(item.id)}">
+          ${renderThumb(item, `<span class="deal-tag ${cls}">${escapeHtml(label)}</span>`)}
+          <div class="g-body">
+            ${renderPlatforms(item.platformsList, 2)}
+            <h3><button class="title-btn" type="button" data-open-id="${escapeHtml(item.id)}">${escapeHtml(item.title)}</button></h3>
+            <p class="desc">${escapeHtml(item.description)}</p>
+            <a class="btn btn-primary" href="${escapeHtml(item.openUrl)}" target="_blank" rel="noopener noreferrer">Claim Free</a>
+          </div>
+        </article>
+      `
+      )
+      .join("");
+    attachImageFallbacks(els.weeklyBestMount);
+  }
+
+  function renderNewThisWeek() {
+    if (!els.newWeekMount) return;
+    const recent = state.items
+      .filter((g) => g.ageDays <= 7)
+      .sort((a, b) => b.publishedMs - a.publishedMs);
+
+    if (els.newWeekCount) {
+      els.newWeekCount.textContent = `${recent.length} ${recent.length === 1 ? "drop" : "drops"} in 7d`;
+    }
+
+    if (!recent.length) {
+      els.newWeekMount.innerHTML = `
+        <div class="empty">
+          <h3>No major additions this week.</h3>
+          <p class="muted">Explore Today's Hidden Gem or the Full Board while new drops arrive.</p>
+        </div>
+      `;
+      return;
+    }
+
+    els.newWeekMount.innerHTML = recent
+      .slice(0, 8)
+      .map((item, idx) => {
+        const ageLabel = item.ageDays < 1 ? "Added Today" : `${Math.floor(item.ageDays)}d ago`;
+        return `
+          <article class="g-card" style="--i:${Math.min(idx, 8)}" data-open-id="${escapeHtml(item.id)}">
+            ${renderThumb(item, `<span class="new-pill">${escapeHtml(ageLabel)}</span>`)}
+            <div class="g-body">
+              ${renderPlatforms(item.platformsList, 2)}
+              <h3><button class="title-btn" type="button" data-open-id="${escapeHtml(item.id)}">${escapeHtml(item.title)}</button></h3>
+              <p class="desc">${escapeHtml(item.description)}</p>
+              <a class="btn btn-primary" href="${escapeHtml(item.openUrl)}" target="_blank" rel="noopener noreferrer">Claim Free</a>
+            </div>
+          </article>
+        `;
+      })
+      .join("");
+    attachImageFallbacks(els.newWeekMount);
   }
 
   function restartHeroProgress() {
@@ -1560,6 +1944,8 @@
 
   function syncEmptySections() {
     const pairs = [
+      [els.reasonsMount, "#reasons"],
+      [els.weeklyBestMount, "#weeklyBest"],
       [els.featuredMount, "#featured"],
       [els.newsMount, "#highlights"],
       [els.top5Mount, "#top5"],
@@ -1665,14 +2051,16 @@
   }
 
   function renderAll() {
-    state.heroItems = [...state.items]
-      .sort((a, b) => b.rating - a.rating || b.worthVal - a.worthVal)
-      .slice(0, 5);
-    state.heroIndex = 0;
+    computeDailyCurations();
 
     renderHero();
     scheduleHeroAutoplay();
+    renderReasons();
     renderStats();
+    renderDiscovery();
+    renderExpiring();
+    renderWeeklyBest();
+    renderNewThisWeek();
     renderFeatured();
     renderNews();
     renderTop5();
@@ -1879,6 +2267,13 @@
         const btn = $("#refreshBtn");
         if (btn) btn.classList.add("is-busy");
         bootstrapData(true);
+        return;
+      }
+
+      const urgTab = target.closest("[data-urg-tab]");
+      if (urgTab) {
+        state.expiringWindow = urgTab.dataset.urgTab || "all";
+        renderExpiring();
         return;
       }
 

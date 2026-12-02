@@ -52,12 +52,12 @@
         </span>
       </a>
       <nav class="desk-nav" aria-label="Primary">
-        <a href="#featured">Spotlight</a>
-        <a href="#top5">Top 5</a>
-        <a href="#trending">Trending</a>
+        <a href="#reasons">Today</a>
+        <a href="#expiring">Expiring</a>
+        <a href="#weeklyBest">Best Deals</a>
+        <a href="#newWeek">New</a>
         <a href="#giveaways">Browse</a>
         <a href="#play">Play</a>
-        <a href="#quests">Quests</a>
       </nav>
       <form class="search" id="searchForm" role="search">
         <label class="sr-only" for="searchInput">Search by game name, platform, or keyword</label>
@@ -75,10 +75,15 @@
       </div>
     </div>
     <nav id="mobileNav" class="mobile-nav wrap" hidden aria-label="Mobile">
+      <a href="#reasons">Today's Reasons</a>
+      <a href="#discovery">Hidden Gem &amp; Discovery</a>
+      <a href="#expiring">Expiring Soon</a>
+      <a href="#weeklyBest">Best Deals</a>
+      <a href="#newWeek">New This Week</a>
       <a href="#featured">Spotlight</a>
       <a href="#top5">Top 5</a>
       <a href="#trending">Trending</a>
-      <a href="#giveaways">Browse</a>
+      <a href="#giveaways">Browse All</a>
       <a href="#worth">Hot &amp; Radar</a>
       <a href="#play">Play</a>
       <a href="#quests">Quests</a>
@@ -102,8 +107,75 @@
       </div>
     </section>
 
+    <section id="reasons">
+      <div class="wrap">
+        <div class="section-head split-head">
+          <div>
+            <p class="eyebrow">Daily Check-In</p>
+            <h2>🔥 Today's Reasons to Visit</h2>
+            <p class="lede">Fresh picks rotated every day at midnight.</p>
+          </div>
+          <span id="dailyDateBadge" class="daily-date-pill"></span>
+        </div>
+        <div id="reasonsMount" class="reasons-grid"></div>
+      </div>
+    </section>
+
     <section aria-label="Board snapshot">
       <div class="wrap" id="statRow"></div>
+    </section>
+
+    <section id="discovery">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="eyebrow">Curated Daily Picks</p>
+          <h2>Hidden Gem &amp; Lucky Discovery</h2>
+          <p class="lede">Two hand-picked drops rotated daily so there is always something new to uncover.</p>
+        </div>
+        <div class="discovery-grid">
+          <div id="hiddenGemMount"></div>
+          <div id="luckyMount"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="expiring">
+      <div class="wrap">
+        <div class="section-head split-head">
+          <div>
+            <p class="eyebrow urgency-eyebrow">⚡ Time-Sensitive Drops</p>
+            <h2>Expiring Soon</h2>
+            <p class="lede">Claim these offers before their countdown locks.</p>
+          </div>
+          <div id="expiringTabs" class="urg-tabs" role="tablist" aria-label="Filter expiring giveaways"></div>
+        </div>
+        <div id="expiringMount" class="expiring-grid"></div>
+      </div>
+    </section>
+
+    <section id="weeklyBest">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="eyebrow">Weekly Curated Ranking</p>
+          <h2>This Week's Best Deals</h2>
+          <p class="lede">Standout picks across value, RPG, MMORPG, and indie.</p>
+        </div>
+        <div id="weeklyBestMount" class="weekly-grid"></div>
+      </div>
+    </section>
+
+    <section id="newWeek">
+      <div class="wrap">
+        <div class="section-head split-head">
+          <div>
+            <p class="eyebrow">Fresh Drops</p>
+            <h2>New This Week</h2>
+            <p class="lede">Giveaways added within the last 7 days.</p>
+          </div>
+          <span id="newWeekCount" class="daily-date-pill"></span>
+        </div>
+        <div id="newWeekMount" class="cards"></div>
+      </div>
     </section>
 
     <section id="featured">
@@ -111,7 +183,7 @@
         <div class="section-head">
           <p class="eyebrow">Daily Featured Game</p>
           <h2>Today's spotlight</h2>
-          <p class="lede">One game is pulled from the top of the board and held until midnight, so the homepage has a steady recommendation all day.</p>
+          <p class="lede">Held until midnight as today's top all-round pick.</p>
         </div>
         <div id="featuredMount"></div>
       </div>
@@ -123,7 +195,7 @@
           <div>
             <p class="eyebrow">AI Gaming News</p>
             <h2>Today's Gaming Highlights</h2>
-            <p class="lede">A desk note written from the live feed: the best all-round giveaways, the highest listed prices, and the offers running out of time.</p>
+            <p class="lede">Live snapshot of top ratings, highest values, and closing timers.</p>
           </div>
           <button id="surpriseBtn" class="btn btn-gold" type="button" data-action="surprise">✨ Surprise Me</button>
         </div>
@@ -136,7 +208,7 @@
         <div class="section-head">
           <p class="eyebrow">Live ranking</p>
           <h2>Top 5 Games Today</h2>
-          <p class="lede">Rated from listed worth, how fresh the post is, and how many stores carry it.</p>
+          <p class="lede">Ranked by worth, freshness, and platform reach.</p>
           <details class="formula">
             <summary>How the rating works</summary>
             <p>Rating = worth 50% + freshness 30% + platform availability 20%. Worth and platform counts are scaled against the rest of today's board. Freshness starts at 100 when a giveaway is posted and fades to 0 over 21 days.</p>
@@ -151,7 +223,7 @@
         <div class="section-head">
           <p class="eyebrow">Carousel</p>
           <h2>Trending Giveaways</h2>
-          <p class="lede">Ordered from claim activity and freshness, so both long-running favorites and new drops can surface.</p>
+          <p class="lede">Most active claims and newest drops across stores.</p>
         </div>
         <div class="trend-wrap">
           <button id="trendPrev" class="trend-arrow prev" type="button" aria-label="Previous giveaways">‹</button>
@@ -166,7 +238,7 @@
         <div class="section-head">
           <p class="eyebrow">Stores</p>
           <h2>Browse by category</h2>
-          <p class="lede">Jump straight into the platforms players actually claim from.</p>
+          <p class="lede">Jump straight into your preferred storefront.</p>
         </div>
         <div id="categoryMount" class="cats"></div>
       </div>
@@ -178,7 +250,7 @@
           <div>
             <p class="eyebrow">Full board</p>
             <h2>All giveaways</h2>
-            <p class="lede">Search by name, platform, or keyword. Filter the board, then claim direct from the card.</p>
+            <p class="lede">Search, filter, and claim directly from any card.</p>
           </div>
           <p id="feedStatus" class="feed-status"></p>
         </div>
